@@ -1,0 +1,195 @@
+name: Import Inbox Words to D1
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'data/inbox/*.json'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'data/inbox/*.json'
+      - '.github/workflows/import-inbox.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: d1-inbox-import
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Inbox Entries (No D1 Access)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run import-inbox tests
+        run: node --test tests/import-inbox.test.mjs
+
+      - name: Validate inbox JSON files
+        run: node scripts/import-inbox.mjs --check
+
+  import:
+    name: Import Inbox to D1 & Archive
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Check for pending inbox files
+        id: inbox
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(data/inbox/*.json)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+            echo "No .json files in data/inbox/. Skipping D1 import (0 rows read)."
+          else
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+            echo "Found ${#files[@]} inbox file(s): ${files[*]}"
+          fi
+
+      - name: Check Cloudflare Secrets
+        if: steps.inbox.outputs.has_files == 'true'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN 或 CLOUDFLARE_ACCOUNT_ID 未配置。请在仓库 Settings -> Secrets and variables -> Actions 中添加。"
+            exit 1
+          fi
+
+      - name: Setup Node.js 24
+        if: steps.inbox.outputs.has_files == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Wrangler 4
+        if: steps.inbox.outputs.has_files == 'true'
+        run: npm install -g wrangler@4
+
+      - name: Fetch bounded D1 snapshot (ORDER BY id LIMIT 1000)
+        if: steps.inbox.outputs.has_files == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          wrangler d1 execute english-vocab-db --remote --yes --json \
+            --command "SELECT id, english, original_context, examples_json FROM words ORDER BY id LIMIT 1000;" \
+            > /tmp/d1-snapshot.json
+
+      - name: Validate against snapshot & generate SQL
+        if: steps.inbox.outputs.has_files == 'true'
+        run: |
+          node scripts/import-inbox.mjs \
+            --inbox data/inbox \
+            --snapshot /tmp/d1-snapshot.json \
+            --out data/inbox/out
+
+      - name: Execute INSERT and VERIFY against english-vocab-db
+        if: steps.inbox.outputs.has_files == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          wrangler d1 execute english-vocab-db --remote --yes --json \
+            --file data/inbox/out/insert.sql \
+            > /tmp/d1-insert-result.json
+          wrangler d1 execute english-vocab-db --remote --yes --json \
+            --file data/inbox/out/verify.sql \
+            > /tmp/d1-verify-result.json
+
+      - name: Verify read-back rows & log D1 row budget
+        if: steps.inbox.outputs.has_files == 'true'
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from 'node:fs';
+          import { readInbox } from './scripts/import-inbox.mjs';
+
+          const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+          const asArray = (v) => (Array.isArray(v) ? v : [v]);
+
+          const snapshotRes = asArray(readJson('/tmp/d1-snapshot.json'));
+          const insertRes = asArray(readJson('/tmp/d1-insert-result.json'));
+          const verifyRes = asArray(readJson('/tmp/d1-verify-result.json'));
+          const inboxEntries = readInbox('data/inbox');
+
+          const sumMeta = (list, key) =>
+            list.reduce((acc, r) => acc + Number(r?.meta?.[key] || 0), 0);
+
+          for (const [label, list] of [['snapshot', snapshotRes], ['insert', insertRes], ['verify', verifyRes]]) {
+            const failed = list.find((r) => r && r.success === false);
+            if (failed) {
+              console.error(`${label} failed:`, JSON.stringify(failed));
+              process.exit(1);
+            }
+          }
+
+          const verifiedRows = verifyRes.flatMap((r) => r?.results || []);
+          const byId = new Map(verifiedRows.map((r) => [r.id, r]));
+
+          for (const { entry } of inboxEntries) {
+            const row = byId.get(entry.id);
+            if (!row) {
+              console.error(`Verification failed: ${entry.id} not found in D1 after insert.`);
+              process.exit(1);
+            }
+            if (Number(row.stage) !== 0 || Number(row.paused) !== 0 || row.next_review_date !== entry.next_review_date) {
+              console.error(`Verification mismatch for ${entry.id}:`, JSON.stringify(row));
+              process.exit(1);
+            }
+          }
+
+          const snapRead = sumMeta(snapshotRes, 'rows_read');
+          const insRead = sumMeta(insertRes, 'rows_read');
+          const insWrite = sumMeta(insertRes, 'rows_written');
+          const insChanges = sumMeta(insertRes, 'changes');
+          const verRead = sumMeta(verifyRes, 'rows_read');
+          const totalRead = snapRead + insRead + verRead;
+          const totalWrite = insWrite;
+
+          const summary = [
+            '### D1 Inbox Import Summary',
+            '',
+            `- Imported words (${inboxEntries.length}): ${inboxEntries.map((e) => '`' + e.entry.id + '`').join(', ')}`,
+            `- Insert changes: ${insChanges}`,
+            `- D1 rows read: **${totalRead}** (snapshot: ${snapRead}, insert: ${insRead}, verify: ${verRead})`,
+            `- D1 rows written: **${totalWrite}**`,
+            ''
+          ].join('\n');
+
+          console.log(summary);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+          }
+          EOF
+
+      - name: Archive imported files to data/imported/
+        if: steps.inbox.outputs.has_files == 'true'
+        run: |
+          mkdir -p data/imported
+          git mv data/inbox/*.json data/imported/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(inbox): archive imported words [skip ci]"
+          git push origin HEAD:main
