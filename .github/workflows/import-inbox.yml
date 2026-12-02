@@ -113,10 +113,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           wrangler d1 execute english-vocab-db --remote --yes --json \
-            --file data/inbox/out/insert.sql \
+            --command "$(cat data/inbox/out/insert.sql)" \
             > /tmp/d1-insert-result.json
           wrangler d1 execute english-vocab-db --remote --yes --json \
-            --file data/inbox/out/verify.sql \
+            --command "$(cat data/inbox/out/verify.sql)" \
             > /tmp/d1-verify-result.json
 
       - name: Verify read-back rows & log D1 row budget
@@ -126,7 +126,12 @@ jobs:
           import fs from 'node:fs';
           import { readInbox } from './scripts/import-inbox.mjs';
 
-          const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
+          const readJson = (p) => {
+            const raw = fs.readFileSync(p, 'utf8');
+            const start = raw.search(/[\[{]/);
+            if (start < 0) throw new Error(`No JSON found in ${p}`);
+            return JSON.parse(raw.slice(start));
+          };
           const asArray = (v) => (Array.isArray(v) ? v : [v]);
 
           const snapshotRes = asArray(readJson('/tmp/d1-snapshot.json'));
