@@ -1,0 +1,74 @@
+{
+  "id": "regulation-n-1",
+  "english": "regulation",
+  "ipa": "/ˌreɡjəˈleɪʃən/",
+  "pos": "noun",
+  "chinese_sense": "监管，管制；法规，规章制度",
+  "original_context": "All software applications are subject to regulation.",
+  "usage_notes": "名词，有不可数和可数两种常见用法：① 作不可数名词时，指「监管、管制（这个行为或状态）」，原句 subject to regulation 用的就是这一层意思，前面不加冠词也不用复数。② 作可数名词（常用复数 regulations）时，指具体的「法规、规章、条例」，如 safety regulations（安全规定）、airport security regulations（机场安检规定）、local regulations（地方法规）。关于 subject to regulation 与 under regulation：be subject to regulation 是最地道、正式的表达，意思是「受监管、须遵守法规」，原句非常自然；日常单独说 under regulation 不如 subject to regulation 或被动 be regulated 常见，如果用 under，通常会带修饰语（如 under strict/government regulation「处于严格/政府监管之下」）或接具体条例（under the new regulations「根据新规」）。其他高频搭配：comply with / follow regulations（遵守规定）、violate / break a regulation（违反规定）、tighten / ease regulations（收紧/放宽监管）。辨析：regulation 偏官方、行业或机构制定的正式规章与监管（如航空、金融、软件合规）；rule 最泛、最口语，家规、比赛规则、公司规定都能用；law 指国家立法机关颁布的法律，层级最高。",
+  "examples_json": [
+    {
+      "en": "All airlines must follow strict safety regulations before takeoff.",
+      "zh": "所有航空公司在起飞前都必须遵守严格的安全规定。"
+    },
+    {
+      "en": "Under the new regulations, liquids over 100 milliliters cannot go in your carry-on bag.",
+      "zh": "根据新规定，超过 100 毫升的液体不能放进随身行李。"
+    },
+    {
+      "en": "Financial apps operate under tight government regulation to protect user data.",
+      "zh": "金融类应用在严格的政府监管下运行，以保护用户数据。"
+    },
+    {
+      "en": "Our team needs to check local regulations before launching the service in Europe.",
+      "zh": "我们团队在欧洲上线这项服务前，需要先核查当地法规。"
+    },
+    {
+      "en": "Hotel renovations are subject to noise regulation after nine in the evening.",
+      "zh": "酒店装修在晚上九点以后受噪音管制约束。"
+    }
+  ],
+  "related_words_json": [
+    {
+      "english": "regulate",
+      "ipa": "/ˈreɡjəleɪt/",
+      "pos": "v.",
+      "zh": "监管，控制；调节",
+      "relation": "同词族"
+    },
+    {
+      "english": "regulatory",
+      "ipa": "/ˈreɡjələˌtɔːri/",
+      "pos": "adj.",
+      "zh": "监管的，规章的",
+      "relation": "衍生"
+    },
+    {
+      "english": "be subject to regulation",
+      "ipa": "/bi ˈsʌbdʒɪkt tu ˌreɡjəˈleɪʃən/",
+      "pos": "phrase",
+      "zh": "受监管，须遵守法规",
+      "relation": "搭配"
+    },
+    {
+      "english": "rule",
+      "ipa": "/ruːl/",
+      "pos": "n.",
+      "zh": "规则，规定（更口语、泛指）",
+      "relation": "近义"
+    },
+    {
+      "english": "deregulation",
+      "ipa": "/ˌdiːˌreɡjəˈleɪʃən/",
+      "pos": "n.",
+      "zh": "放松管制，取消监管",
+      "relation": "反义"
+    }
+  ],
+  "added_at": "2026-12-02T19:13:17+08:00",
+  "stage": 0,
+  "next_review_date": "2026-12-03",
+  "last_feedback": null,
+  "last_feedback_at": null,
+  "paused": 0
+}
