@@ -1,0 +1,30 @@
+{
+  "added_at": "2026-12-08T20:04:23+08:00",
+  "next_review_date": "2026-12-09",
+  "stage": 0,
+  "last_feedback": null,
+  "last_feedback_at": null,
+  "paused": 0,
+  "related_words_json": [],
+  "id": "expect-v-1",
+  "english": "expect",
+  "ipa": "/ɪkˈspɛkt/",
+  "pos": "verb",
+  "chinese_sense": "预料，预计；认为某事会发生",
+  "original_context": "I’ve never spent a winter here before, and I hadn’t expected December to be this cold.",
+  "usage_notes": "expected 是 expect 的过去式和过去分词。你的 hadn't expected 用过去完成时，表示在亲身感受到寒冷之前没有料到；expect + 宾语 + to do 是常用结构，如 expect December to be cold。expect 是「认为会发生」，hope 是「希望发生」，不一定认为会发生。",
+  "examples_json": [
+    {
+      "en": "I expect the package to arrive before Friday.",
+      "zh": "我预计包裹会在周五之前到。"
+    },
+    {
+      "en": "I didn’t expect the restaurant to be this crowded.",
+      "zh": "我没想到这家餐厅会这么挤。"
+    },
+    {
+      "en": "We hadn’t expected that the museum would close so early.",
+      "zh": "我们原本没料到博物馆会这么早关门。"
+    }
+  ]
+}

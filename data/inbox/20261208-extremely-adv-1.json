@@ -1,0 +1,30 @@
+{
+  "added_at": "2026-12-08T20:04:23+08:00",
+  "next_review_date": "2026-12-09",
+  "stage": 0,
+  "last_feedback": null,
+  "last_feedback_at": null,
+  "paused": 0,
+  "related_words_json": [],
+  "id": "extremely-adv-1",
+  "english": "extremely",
+  "ipa": "/ɪkˈstriːmli/",
+  "pos": "adverb",
+  "chinese_sense": "极其，非常（用来加强程度）",
+  "original_context": "It’s been extremely cold in Athens these past few days.",
+  "usage_notes": "通常放在形容词或副词之前，比 very 语气更强。你的原句中 extremely 修饰 cold，强调「冷得厉害」；these past few days 和现在完成时搭配，指截至现在的这几天。",
+  "examples_json": [
+    {
+      "en": "The sidewalk was extremely slippery after the rain.",
+      "zh": "下过雨后，人行道特别滑。"
+    },
+    {
+      "en": "The hotel receptionist was extremely helpful when I lost my key.",
+      "zh": "我弄丢钥匙时，酒店前台非常热心。"
+    },
+    {
+      "en": "Traffic was moving extremely slowly near the airport.",
+      "zh": "机场附近的车流走得特别慢。"
+    }
+  ]
+}
